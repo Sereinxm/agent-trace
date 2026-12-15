@@ -1,0 +1,240 @@
+/* ==========================================================================
+   AgentTrace 设计系统
+   - 颜色/字体/控件由 @astryx-vue/core + neutral 主题承担
+   - 这里把 Astryx 的 dark 语义 token 映射为 Dracula Colorful 配色
+     （参考 OpenIDEA 的 islands-dracula-colorful 主题），
+     并保留少量布局/排版 token 供自定义可视化（时间线、轨迹表）使用
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* 自定义可视化使用的项目 token（与 Astryx dark token 同值） */
+  --bg: #21222c;
+  --bg-elev: #282a36;
+  --surface: #2e303e;
+  --surface-2: #343746;
+  --surface-3: #3a3d4c;
+  --surface-hover: #424860;
+
+  --line: rgba(68, 71, 90, 0.66);
+  --line-strong: #4b506a;
+  --line-soft: rgba(68, 71, 90, 0.42);
+
+  --text: #f8f8f2;
+  --text-2: #b9bcd1;
+  --dim: #8f93ad;
+  --faint: #6272a4;
+
+  --accent: #bd93f9;
+  --accent-2: #ff79c6;
+  --accent-soft: rgba(189, 147, 249, 0.16);
+  --accent-line: rgba(189, 147, 249, 0.45);
+  --accent-wash: rgba(189, 147, 249, 0.055);
+
+  --success: #50fa7b;
+  --warn: #f1fa8c;
+  --danger: #ff5555;
+  --user: #8be9fd;
+  --assistant: #bd93f9;
+  --tool: #50fa7b;
+  --think: #ffb86c;
+  --tool-err: #ff5555;
+
+  /* Dracula Colorful 补充色（来自 OpenIDEA scheme tokens） */
+  --cyan: #8be9fd;
+  --pink: #ff79c6;
+  --purple: #bd93f9;
+  --green: #50fa7b;
+  --orange: #ffb86c;
+  --yellow: #f1fa8c;
+  --red: #ff5555;
+  --comment: #6272a4;
+  --system: #8b90ab;
+  --context: #6f7391;
+  --compaction: #ff79c6;
+
+  --selection: rgba(189, 147, 249, 0.3);
+  --row-hover: rgba(66, 72, 96, 0.45);
+  --think-soft: rgba(255, 184, 108, 0.1);
+  --think-line: rgba(255, 184, 108, 0.28);
+  --danger-soft: rgba(255, 85, 85, 0.1);
+  --danger-line: rgba(255, 85, 85, 0.32);
+  --panel-top: #2e3040;
+
+  --sidebar-w: 320px;
+  --inspector-w: clamp(340px, 27vw, 420px);
+  --r-sm: 7px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --row-h: 38px;
+  --group-h: 42px;
+  --topbar-h: 56px;
+
+  --font-sans: "Figtree", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+    Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
+    monospace;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ---------------- Astryx dark 主题映射 ---------------- */
+[data-astryx-color-mode="dark"] {
+  --astryx-color-background-body: var(--bg);
+  --astryx-color-background-surface: var(--bg-elev);
+  --astryx-color-background-card: var(--surface);
+  --astryx-color-background-popover: var(--surface-2);
+  --astryx-color-background-muted: var(--surface);
+
+  --astryx-color-text-primary: var(--text);
+  --astryx-color-text-secondary: var(--text-2);
+  --astryx-color-text-disabled: var(--faint);
+  --astryx-color-text-accent: var(--accent);
+  --astryx-color-icon-accent: var(--accent);
+
+  --astryx-color-border: var(--line);
+  --astryx-color-border-emphasized: var(--line-strong);
+  --astryx-color-border-control: var(--line-strong);
+
+  --astryx-color-accent: var(--accent);
+  --astryx-color-accent-muted: var(--surface-3);
+  --astryx-color-neutral: #44475a;
+  --astryx-color-on-accent: #21222c;
+
+  --astryx-color-success: var(--success);
+  --astryx-color-error: var(--danger);
+  --astryx-color-warning: var(--warn);
+  --astryx-color-text-success: var(--success);
+  --astryx-color-text-error: var(--danger);
+  --astryx-color-text-warning: var(--warn);
+  --astryx-color-border-success: var(--success);
+  --astryx-color-border-error: var(--danger);
+  --astryx-color-border-warning: var(--warn);
+
+  --astryx-focus-outline-color: var(--accent);
+
+  /* 代码块 / Markdown 代码：Dracula syntax */
+  --astryx-code-background: #282a36;
+  --astryx-code-primary-foreground: #f8f8f2;
+  --astryx-code-secondary-foreground: #a3a5ba;
+  --astryx-code-block-background: #282a36;
+  --astryx-code-block-border: #44475a;
+  --astryx-code-block-title-foreground: #a3a5ba;
+  --astryx-code-block-highlight-background: rgba(189, 147, 249, 0.18);
+  --astryx-code-block-focus: var(--accent);
+  --astryx-code-syntax-variable: #f8f8f2;
+  --astryx-code-syntax-keyword: #ff79c6;
+  --astryx-code-syntax-string: #f1fa8c;
+  --astryx-code-syntax-number: #bd93f9;
+  --astryx-code-syntax-constant: #bd93f9;
+  --astryx-code-syntax-function: #50fa7b;
+  --astryx-code-syntax-type: #8be9fd;
+  --astryx-code-syntax-property: #ffb86c;
+  --astryx-code-syntax-tag: #ff79c6;
+  --astryx-code-syntax-attribute: #8be9fd;
+  --astryx-code-syntax-operator: #ff79c6;
+  --astryx-code-syntax-punctuation: #b9bcd1;
+  --astryx-code-syntax-comment: #6272a4;
+  --astryx-code-syntax-diff-header: #8be9fd;
+  --astryx-code-syntax-added-marker: #50fa7b;
+  --astryx-code-syntax-removed-marker: #ff5555;
+  --astryx-code-syntax-added: rgba(80, 250, 123, 0.14);
+  --astryx-code-syntax-removed: rgba(255, 85, 85, 0.14);
+
+  --astryx-color-overlay: rgba(0, 0, 0, 0.72);
+  --astryx-color-overlay-hover: rgba(255, 255, 255, 0.05);
+  --astryx-color-overlay-pressed: rgba(255, 255, 255, 0.09);
+
+  --astryx-font-family-body: var(--font-sans);
+  --astryx-font-family-heading: var(--font-sans);
+  --astryx-font-family-code: var(--font-mono);
+}
+
+[data-astryx-color-mode="dark"] {
+  color-scheme: dark;
+}
+
+[data-astryx-theme] {
+  --astryx-font-family-body: var(--font-sans);
+  --astryx-font-family-heading: var(--font-sans);
+  --astryx-font-family-code: var(--font-mono);
+}
+
+/* ---------------- 基础 ---------------- */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background:
+    radial-gradient(1100px 620px at 45% -12%, rgba(189, 147, 249, 0.1), transparent 60%),
+    radial-gradient(900px 520px at 88% -18%, rgba(255, 121, 198, 0.05), transparent 55%),
+    var(--bg);
+  color: var(--text);
+  font: 14px/1.6 var(--font-sans);
+  letter-spacing: -0.006em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--selection);
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(248, 248, 242, 0.14);
+  border: 2px solid transparent;
+  background-clip: content-box;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(189, 147, 249, 0.5);
+  background-clip: content-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* 自定义可视化通用 */
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.dim {
+  color: var(--dim);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

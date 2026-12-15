@@ -1,0 +1,58 @@
+{
+  "name": "agent-trace",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Local-first trajectory inspector for AI coding agents (pi / opencode).",
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c yellow,cyan \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "tsx watch server/index.ts",
+    "dev:web": "vite",
+    "dev:demo": "cross-env PI_SESSIONS_DIR=./demo/sessions PI_ARCHIVE_DIR=./demo/archive npm run dev",
+    "build": "npm run typecheck && vite build",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "start": "cross-env NODE_ENV=production tsx server/index.ts",
+    "test": "tsx --test server/*.test.ts"
+  },
+  "dependencies": {
+    "@astryx-vue/core": "^0.55.1",
+    "@astryx-vue/themes": "^0.55.1",
+    "express": "^4.21.2",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.2",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "concurrently": "^9.1.0",
+    "cross-env": "^7.0.3",
+    "tsx": "^4.19.2",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.7",
+    "vue-tsc": "^2.2.0"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sereinxm/agent-trace.git"
+  },
+  "homepage": "https://github.com/Sereinxm/agent-trace#readme",
+  "bugs": {
+    "url": "https://github.com/Sereinxm/agent-trace/issues"
+  },
+  "keywords": [
+    "ai-agents",
+    "agent-trace",
+    "llm-observability",
+    "pi-agent",
+    "opencode",
+    "vue3",
+    "typescript",
+    "local-first",
+    "developer-tools",
+    "debugging"
+  ]
+}
