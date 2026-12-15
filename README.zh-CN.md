@@ -10,7 +10,7 @@
 
 [![CI](https://github.com/Sereinxm/agent-trace/actions/workflows/ci.yml/badge.svg)](https://github.com/Sereinxm/agent-trace/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D22.5-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+[![Node](https://img.shields.io/badge/node-%3E%3D24-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?logo=vue.js&logoColor=white)](https://vuejs.org)
 
 </div>
@@ -45,7 +45,7 @@ AgentTrace 是这些数据的只读显微镜：
 
 ## 快速开始
 
-**要求：** Node.js **>= 22.5**（opencode 适配器使用内置 `node:sqlite`）。
+**要求：** Node.js **>= 24**（opencode 适配器使用内置 `node:sqlite`）。
 
 ```bash
 git clone https://github.com/Sereinxm/agent-trace.git
