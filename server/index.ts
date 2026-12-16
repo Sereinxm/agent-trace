@@ -14,6 +14,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
 import { buildDetail, buildPiTrajectory, parseSessionText, summarize } from './parse'
+import { readSessionPreview } from './preview'
 import { OPENCODE_DB, getOpencodeTrajectory, listOpencodeSessions } from './opencode'
 import { archivePiSessions, summarizeStorage } from './storage'
 import type { ProjectGroup, SessionSummary } from '../shared/types'
@@ -144,6 +145,28 @@ app.get('/api/session', async (req, res) => {
       return
     }
     res.json(buildDetail(header, entries))
+  } catch (err) {
+    res.status(500).json({ error: String(err) })
+  }
+})
+
+// 存储面板的轻量预览：只读会话开头，用于归档前确认内容
+app.get('/api/session/preview', async (req, res) => {
+  const file = String(req.query.file ?? '')
+  const resolved = resolveWithinSessions(file)
+  if (!resolved) {
+    res.status(400).json({ error: '非法或越界的会话路径' })
+    return
+  }
+  const rawLimit = Number(req.query.limit ?? 12)
+  const limit = Number.isFinite(rawLimit) ? Math.min(20, Math.max(1, Math.trunc(rawLimit))) : 12
+  try {
+    const preview = await readSessionPreview(resolved, limit)
+    if (!preview.header) {
+      res.status(400).json({ error: '不是有效的 session 文件' })
+      return
+    }
+    res.json(preview)
   } catch (err) {
     res.status(500).json({ error: String(err) })
   }

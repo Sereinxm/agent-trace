@@ -6,6 +6,7 @@ import type {
   ArchiveResult,
   ProjectGroup,
   SessionDetail,
+  SessionPreview,
   StorageSummary,
   TrajectoryView,
 } from './types'
@@ -21,6 +22,22 @@ export async function fetchSessions(): Promise<ProjectGroup[]> {
 export async function fetchSessionDetail(file: string): Promise<SessionDetail> {
   const res = await fetch(`/api/session?file=${encodeURIComponent(file)}`)
   if (!res.ok) throw new Error(`加载会话详情失败（${res.status}）`)
+  return res.json()
+}
+
+/** 拉取单个会话的轻量预览（存储面板归档前确认内容） */
+export async function fetchSessionPreview(file: string, limit = 12): Promise<SessionPreview> {
+  const res = await fetch(`/api/session/preview?file=${encodeURIComponent(file)}&limit=${limit}`)
+  if (!res.ok) {
+    let detail = ''
+    try {
+      const body = (await res.json()) as { error?: string }
+      detail = body.error ?? ''
+    } catch {
+      /* 非 JSON 错误体 */
+    }
+    throw new Error(detail || `加载会话预览失败（${res.status}）`)
+  }
   return res.json()
 }
 

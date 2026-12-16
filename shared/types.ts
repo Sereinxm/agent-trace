@@ -437,3 +437,38 @@ export interface ArchiveResult {
   /** 未能归档的文件与原因 */
   errors: string[]
 }
+
+// ---------------------------------------------------------------------------
+// 存储面板：会话轻量预览（只读文件开头，不加载完整轨迹）
+// ---------------------------------------------------------------------------
+
+export type SessionPreviewRole =
+  | 'user'
+  | 'assistant'
+  | 'thinking'
+  | 'tool'
+  | 'toolResult'
+  | 'system'
+  | 'context'
+  | 'compaction'
+
+export interface SessionPreviewItem {
+  id: string
+  role: SessionPreviewRole
+  /** 条目 ISO 时间戳 */
+  timestamp?: string
+  /** 展示文本（已截断，避免大结果撑爆预览） */
+  text: string
+  toolName?: string
+  isError?: boolean
+}
+
+export interface SessionPreview {
+  file: string
+  header: SessionHeader | null
+  /** 实际读取的字节数 */
+  bytesRead: number
+  /** 文件大于本次读取上限时为 true */
+  truncated: boolean
+  items: SessionPreviewItem[]
+}

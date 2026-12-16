@@ -214,7 +214,7 @@ function clip(text: string, max = TRAJ_PREVIEW_MAX): string {
 }
 
 /** 消息内容块 → 纯文本（图片等非文本块跳过） */
-function contentText(content: unknown): string {
+export function contentText(content: unknown): string {
   if (typeof content === 'string') return content
   if (!Array.isArray(content)) return ''
   const out: string[] = []
@@ -232,7 +232,7 @@ function contentText(content: unknown): string {
 }
 
 /** 工具调用按钮上的摘要：优先显示关键参数（命令 / 路径 / 查询） */
-function toolCallSummary(name: string, args: Record<string, unknown>): string {
+export function toolCallSummary(name: string, args: Record<string, unknown>): string {
   const keys = ['command', 'cmd', 'filePath', 'path', 'pattern', 'query', 'url', 'description']
   for (const key of keys) {
     const value = args[key]

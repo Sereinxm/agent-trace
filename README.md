@@ -27,7 +27,7 @@ AgentTrace is a read-only microscope for that data:
 - **Debug tool loops.** Every call is paired with its result, error state, input, output, and estimated duration.
 - **Follow subagents.** Drill into child sessions without losing your place in the parent trace.
 - **Understand cost.** Per-turn tokens, cache reads and writes, reasoning tokens, elapsed time, and cost.
-- **Clean up safely.** Scan sessions by project, find the biggest files, and archive old sessions behind a two-step confirmation.
+- **Clean up safely.** Preview the opening messages of any session, scan sizes by project, and archive old sessions behind a two-step confirmation.
 - **Stay private.** Localhost only. No telemetry, no upload, no account.
 
 ## Features
@@ -40,7 +40,7 @@ AgentTrace is a read-only microscope for that data:
 | **Subagent drilldown** | Follow child sessions spawned by `subagent` tool calls |
 | **Search & filters** | Session search, record search, kind filters, active-branch toggle |
 | **Built for big traces** | Virtual scrolling keeps 10k+ records responsive |
-| **Storage panel** | Project/session sizes, top files, archive with an audit manifest |
+| **Storage panel** | Project/session sizes, top files, content preview before archiving, archive with an audit manifest |
 | **Dracula Colorful** | A tuned dark theme based on OpenIDEA's palette |
 
 ## Quick start
@@ -74,6 +74,10 @@ The demo reads `demo/sessions/` and writes archives to `demo/archive/`; it never
 
 ![Session timeline](docs/images/timeline.png)
 
+### Storage preview before archiving
+
+![Storage preview](docs/images/storage-preview.png)
+
 ## Data sources
 
 | Source | Default path | Override | Notes |
@@ -105,6 +109,7 @@ The backend is intentionally thin. All parsing and statistics live in testable p
 - **Safe Markdown.** Message Markdown is rendered by Astryx's safe renderer.
 - **Path containment.** File reads and archive moves are constrained to the configured sessions directory.
 - **Archive, don't delete.** The archive endpoint moves `.jsonl` files, keeps the relative directory structure, writes an audit manifest, and skips files touched in the last 10 minutes.
+- **Bounded previews.** The storage preview reads at most 1 MB / 12 items from the start of a file, so even a 90 MB session opens instantly; the full timeline is loaded only on demand.
 
 ## Development
 
