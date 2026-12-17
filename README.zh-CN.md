@@ -9,6 +9,7 @@
 [快速开始](#快速开始) · [功能](#功能) · [截图](#截图) · [English](README.md)
 
 [![CI](https://github.com/Sereinxm/agent-trace/actions/workflows/ci.yml/badge.svg)](https://github.com/Sereinxm/agent-trace/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Sereinxm/agent-trace?color=bd93f9&label=release)](https://github.com/Sereinxm/agent-trace/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D24-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?logo=vue.js&logoColor=white)](https://vuejs.org)
@@ -147,7 +148,7 @@ CI 会在每次 push 与 PR 上跑这三项。
 2. 不要提交真实 Agent 会话、API Key 或个人路径；截图和复现请使用 `demo/` 里的合成数据。
 3. 新的解析逻辑保持纯函数，并补一个基于 fixture 的测试。
 
-如果 AgentTrace 帮你省了时间，点一个 Star 能让更多人发现它。
+如果 AgentTrace 帮你省了时间，点一个 Star 或转给同事，能让更多人发现它。
 
 ## 许可证
 

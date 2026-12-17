@@ -9,6 +9,7 @@ Turn `pi` and `opencode` session logs into a fast, searchable timeline — think
 [Quick start](#quick-start) · [Features](#features) · [Screenshots](#screenshots) · [中文说明](README.zh-CN.md)
 
 [![CI](https://github.com/Sereinxm/agent-trace/actions/workflows/ci.yml/badge.svg)](https://github.com/Sereinxm/agent-trace/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Sereinxm/agent-trace?color=bd93f9&label=release)](https://github.com/Sereinxm/agent-trace/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D24-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?logo=vue.js&logoColor=white)](https://vuejs.org)
@@ -147,7 +148,7 @@ Before opening a PR:
 2. Never commit real agent sessions, API keys, or personal paths. Use the synthetic fixture in `demo/` for screenshots and bug reports.
 3. Keep new parsers pure and covered by a fixture-based test.
 
-If AgentTrace saves you time, a star helps more people find it.
+If AgentTrace saves you time, star the repo and share it with your team — it helps more people find it.
 
 ## License
 
