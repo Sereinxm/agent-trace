@@ -27,20 +27,20 @@ AgentTrace is a read-only microscope for that data:
 - **Debug tool loops.** Every call is paired with its result, error state, input, output, and estimated duration.
 - **Follow subagents.** Drill into child sessions without losing your place in the parent trace.
 - **Understand cost.** Per-turn tokens, cache reads and writes, reasoning tokens, elapsed time, and cost.
-- **Clean up safely.** Preview the opening messages of any session, scan sizes by project, and archive old sessions behind a two-step confirmation.
+- **Clean up safely.** Inspect pi and opencode storage side by side, preview the opening messages of any session, and archive old pi sessions behind a two-step confirmation.
 - **Stay private.** Localhost only. No telemetry, no upload, no account.
 
 ## Features
 
 | Feature | What it does |
 |---|---|
-| **Dual data sources** | `pi` JSONL sessions and `opencode` SQLite, both read-only |
+| **Dual data sources** | `pi` JSONL sessions and `opencode` SQLite, both read-only; storage is split into `pi` / `opencode` tabs |
 | **Timeline + record table** | Overview timeline, virtualized turn ledger, and a detail inspector |
 | **Deep inspection** | Thinking, tool I/O, Markdown, syntax-highlighted code, usage, finish reason |
 | **Subagent drilldown** | Follow child sessions spawned by `subagent` tool calls |
 | **Search & filters** | Session search, record search, kind filters, active-branch toggle |
 | **Built for big traces** | Virtual scrolling keeps 10k+ records responsive |
-| **Storage panel** | Project/session sizes, top files, content preview before archiving, archive with an audit manifest |
+| **Storage panel** | Per-project/session sizes for pi files and opencode SQLite, top files, content preview, pi archive with an audit manifest |
 | **Dracula Colorful** | A tuned dark theme based on OpenIDEA's palette |
 
 ## Quick start
@@ -62,7 +62,7 @@ No sessions yet? Load the synthetic demo instead:
 npm run dev:demo
 ```
 
-The demo reads `demo/sessions/` and writes archives to `demo/archive/`; it never touches your real agent data.
+The demo reads `demo/sessions/` and `demo/opencode.db`, and writes archives to `demo/archive/`; it never touches your real agent data.
 
 ## Screenshots
 
@@ -78,12 +78,16 @@ The demo reads `demo/sessions/` and writes archives to `demo/archive/`; it never
 
 ![Storage preview](docs/images/storage-preview.png)
 
+### Storage split: pi / opencode
+
+![opencode storage](docs/images/opencode-storage.png)
+
 ## Data sources
 
 | Source | Default path | Override | Notes |
 |---|---|---|---|
 | **pi** | `~/.pi/agent/sessions` | `PI_SESSIONS_DIR` | JSONL session files, active-branch aware |
-| **opencode** | `~/.local/share/opencode/opencode.db` | `OPENCODE_DB` | SQLite opened read-only |
+| **opencode** | `~/.local/share/opencode/opencode.db` | `OPENCODE_DB` | SQLite opened read-only; storage estimates from message/part JSON bytes |
 | **Archive** | `~/.pi/agent/archive/sessions` | `PI_ARCHIVE_DIR` | Move-only archive + `archive-manifest.jsonl` |
 | **API port** | `8787` | `PORT` | Vite proxies `/api` in development |
 
@@ -108,8 +112,9 @@ The backend is intentionally thin. All parsing and statistics live in testable p
 - **No outbound calls.** The app talks to its own localhost API. There is no telemetry or cloud dependency.
 - **Safe Markdown.** Message Markdown is rendered by Astryx's safe renderer.
 - **Path containment.** File reads and archive moves are constrained to the configured sessions directory.
-- **Archive, don't delete.** The archive endpoint moves `.jsonl` files, keeps the relative directory structure, writes an audit manifest, and skips files touched in the last 10 minutes.
-- **Bounded previews.** The storage preview reads at most 1 MB / 12 items from the start of a file, so even a 90 MB session opens instantly; the full timeline is loaded only on demand.
+- **Archive pi files, don't delete.** The archive endpoint moves `.jsonl` files, keeps the relative directory structure, writes an audit manifest, and skips files touched in the last 10 minutes.
+- **opencode stays read-only.** The opencode storage tab only reads SQLite and the side directories; it never writes the database. Archiving currently applies to pi JSONL files only.
+- **Bounded previews.** The pi preview reads at most 1 MB / 12 items; the opencode preview reads at most 24 messages / 12 items. Even a 90 MB session opens instantly; the full timeline is loaded only on demand.
 
 ## Development
 
@@ -127,6 +132,7 @@ CI runs all three on every push and pull request.
 - Full-text search across every session
 - Cross-session cost and token dashboard
 - Export a trace to Markdown or JSON
+- Safe opencode session archive/cleanup (export + verified SQLite cleanup)
 - Light theme and English UI
 
 > The UI is currently in Chinese. The data model is language-neutral, so localization is mostly a copy change.

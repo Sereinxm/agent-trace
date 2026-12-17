@@ -18,7 +18,7 @@ export const PREVIEW_MAX_BYTES = 1024 * 1024
 export const PREVIEW_DEFAULT_LIMIT = 12
 const PREVIEW_TEXT_MAX = 600
 
-function clipPreviewText(text: string, max = PREVIEW_TEXT_MAX): string {
+export function clipPreviewText(text: string, max = PREVIEW_TEXT_MAX): string {
   const normalized = text.replace(/\r\n/g, '\n').trim()
   return normalized.length > max ? `${normalized.slice(0, max)}…` : normalized
 }
@@ -108,7 +108,10 @@ export function parsePreviewText(
   const { header, entries } = parseSessionText(text)
   return {
     file,
-    header,
+    source: 'pi',
+    header: header
+      ? { id: header.id, timestamp: header.timestamp, cwd: header.cwd }
+      : null,
     bytesRead: Buffer.byteLength(text, 'utf8'),
     truncated: false,
     items: buildPreviewItems(entries, limit),
@@ -136,7 +139,10 @@ export async function readSessionPreview(
     const { header, entries } = parseSessionText(text)
     return {
       file,
-      header,
+      source: 'pi',
+      header: header
+        ? { id: header.id, timestamp: header.timestamp, cwd: header.cwd }
+        : null,
       bytesRead,
       truncated,
       items: buildPreviewItems(entries, limit),

@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { getOpencodeTrajectory, listOpencodeSessions } from './opencode'
+import { getOpencodeSessionPreview, getOpencodeTrajectory, listOpencodeSessions } from './opencode'
 
 function fixtureDb(): { directory: string; database: string } {
   const directory = mkdtempSync(path.join(os.tmpdir(), 'agent-trace-opencode-'))
@@ -147,6 +147,37 @@ test('opencode mapper projects messages, parts, timing, usage, and project summa
     assert.deepEqual(subagent.subCalls?.map((child) => child.sessionId), ['oc-child'])
     const childView = await getOpencodeTrajectory('oc-child', fixture.database)
     assert.equal(childView?.parentSessionId, 'oc-fixture')
+  } finally {
+    rmSync(fixture.directory, { recursive: true, force: true })
+  }
+})
+
+
+test('opencode preview returns bounded opening items', async () => {
+  const fixture = fixtureDb()
+  try {
+    const preview = await getOpencodeSessionPreview('oc-fixture', 12, fixture.database)
+    assert.ok(preview)
+    assert.equal(preview.source, 'opencode')
+    assert.equal(preview.header?.id, 'oc-fixture')
+    assert.equal(preview.header?.cwd, '/fixture/project')
+    assert.deepEqual(
+      preview.items.map((item) => item.role),
+      ['user', 'thinking', 'tool', 'toolResult', 'tool', 'toolResult', 'user', 'assistant'],
+    )
+    assert.equal(preview.items[0].text, 'check status')
+    assert.equal(preview.items[1].text, 'Inspecting.')
+    assert.equal(preview.items[2].toolName, 'shell')
+    assert.match(preview.items[2].text, /uptime/)
+    assert.equal(preview.items[3].text, 'up 10 days')
+    assert.equal(preview.items[3].isError, undefined)
+    assert.equal(preview.items[7].text, 'Healthy.')
+    assert.equal(preview.truncated, false)
+
+    const limited = await getOpencodeSessionPreview('oc-fixture', 3, fixture.database)
+    assert.equal(limited?.items.length, 3)
+    assert.equal(limited?.truncated, true)
+    assert.equal(await getOpencodeSessionPreview('missing', 12, fixture.database), null)
   } finally {
     rmSync(fixture.directory, { recursive: true, force: true })
   }

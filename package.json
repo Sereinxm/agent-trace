@@ -8,7 +8,7 @@
     "dev": "concurrently -k -n api,web -c yellow,cyan \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "tsx watch server/index.ts",
     "dev:web": "vite",
-    "dev:demo": "cross-env PI_SESSIONS_DIR=./demo/sessions PI_ARCHIVE_DIR=./demo/archive npm run dev",
+    "dev:demo": "cross-env PI_SESSIONS_DIR=./demo/sessions PI_ARCHIVE_DIR=./demo/archive OPENCODE_DB=./demo/opencode.db npm run dev",
     "build": "npm run typecheck && vite build",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "start": "cross-env NODE_ENV=production tsx server/index.ts",

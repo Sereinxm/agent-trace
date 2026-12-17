@@ -463,12 +463,61 @@ export interface SessionPreviewItem {
   isError?: boolean
 }
 
+export interface SessionPreviewHeader {
+  id: string
+  timestamp?: string
+  cwd?: string
+}
+
 export interface SessionPreview {
   file: string
-  header: SessionHeader | null
-  /** 实际读取的字节数 */
+  source?: 'pi' | 'opencode'
+  header: SessionPreviewHeader | null
+  /** 实际读取的字节数（opencode 预览为 0） */
   bytesRead: number
-  /** 文件大于本次读取上限时为 true */
+  /** 只展示了开头一部分内容时为 true */
   truncated: boolean
   items: SessionPreviewItem[]
+}
+
+// ---------------------------------------------------------------------------
+// 存储面板：opencode 只读存储统计
+// ---------------------------------------------------------------------------
+
+export interface OpencodeStorageSession {
+  id: string
+  title: string
+  directory: string
+  parentId?: string | null
+  /** 按消息 / 片段 JSON 字节估算的会话内容大小 */
+  sizeBytes: number
+  messageCount: number
+  partCount: number
+  startedAt: string
+  updatedAt: string
+  archived?: boolean
+  nested?: boolean
+}
+
+export interface OpencodeStorageProject {
+  directory: string
+  sizeBytes: number
+  sessions: OpencodeStorageSession[]
+}
+
+export interface OpencodeStorageSummary {
+  dbPath: string
+  dbBytes: number
+  walBytes: number
+  snapshotBytes: number
+  toolOutputBytes: number
+  logBytes: number
+  shellBytes: number
+  sessionCount: number
+  messageCount: number
+  partCount: number
+  /** 全部会话内容字节之和（估算） */
+  contentBytes: number
+  projects: OpencodeStorageProject[]
+  topSessions: OpencodeStorageSession[]
 }

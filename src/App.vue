@@ -218,17 +218,44 @@ async function openPiChildSession(sessionId: string) {
   }
 }
 
-async function openStorageSession(file: string, name: string) {
-  if (source.value !== 'pi') await switchSource('pi')
-  let summary = piGroups.value.flatMap((g) => g.sessions).find((s) => s.file === file)
+async function openStorageSession(
+  sourceKind: 'pi' | 'opencode',
+  file: string,
+  name: string,
+) {
+  if (sourceKind === 'pi') {
+    if (source.value !== 'pi') await switchSource('pi')
+    let summary = piGroups.value.flatMap((g) => g.sessions).find((s) => s.file === file)
+    if (!summary) {
+      await loadList()
+      summary = piGroups.value.flatMap((g) => g.sessions).find((s) => s.file === file)
+    }
+    const target: SessionSummary = summary ?? {
+      file,
+      id: file,
+      name: name || file.split('/').pop() || '会话',
+      startedAt: '',
+      messageCount: 0,
+      toolCalls: 0,
+      totalTokens: 0,
+      totalCost: 0,
+      models: [],
+      durationMs: 0,
+    }
+    await openSession(target)
+    return
+  }
+
+  if (source.value !== 'opencode') await switchSource('opencode')
+  let summary = ocGroups.value.flatMap((g) => g.sessions).find((s) => s.file === file)
   if (!summary) {
     await loadList()
-    summary = piGroups.value.flatMap((g) => g.sessions).find((s) => s.file === file)
+    summary = ocGroups.value.flatMap((g) => g.sessions).find((s) => s.file === file)
   }
   const target: SessionSummary = summary ?? {
     file,
     id: file,
-    name: name || file.split('/').pop() || '会话',
+    name: name || file,
     startedAt: '',
     messageCount: 0,
     toolCalls: 0,
@@ -348,8 +375,10 @@ onUnmounted(() => window.removeEventListener('resize', syncViewport))
           <StoragePanel
             v-if="storageOpen"
             class="stage-fill"
+            :source="source"
             @close="storageOpen = false"
             @archived="onSessionsArchived"
+            @update:source="onSourceChange"
             @open-session="openStorageSession"
           />
           <template v-else-if="selected && source === 'pi'">

@@ -11,11 +11,15 @@ import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type {
   ProjectGroup,
+  SessionPreview,
+  SessionPreviewItem,
+  SessionPreviewRole,
   SessionSummary,
   TrajectoryRecord,
   TrajectoryUsage,
   TrajectoryView,
 } from '../shared/types'
+import { clipPreviewText } from './preview'
 
 /** opencode 数据库路径，可用环境变量覆盖（便于测试或迁移机器） */
 export const OPENCODE_DB =
@@ -639,6 +643,174 @@ export async function getOpencodeTrajectory(
         durationMs: Math.max(0, endedAt - startedAt),
         models: [...modelSet],
       },
+    }
+  } finally {
+    db.close()
+  }
+}
+
+
+// ---------------------------------------------------------------------------
+// 存储面板的会话预览（有界读取：只取开头若干条消息与片段）
+// ---------------------------------------------------------------------------
+
+const PREVIEW_MESSAGE_LIMIT = 24
+
+interface PreviewSessionRow {
+  id: string
+  title: string | null
+  directory: string | null
+  time_created: number
+  time_updated: number
+}
+
+/**
+ * 读取单个 opencode 会话的开头内容，用于清理 / 归档前预览。
+ * 只查询前 24 条消息及其片段，不加载整个会话；会话不存在返回 null。
+ */
+export async function getOpencodeSessionPreview(
+  id: string,
+  limit = 12,
+  dbPath = OPENCODE_DB,
+): Promise<SessionPreview | null> {
+  if (!fs.existsSync(dbPath)) return null
+  const max = Math.min(30, Math.max(1, limit))
+  const db = new DatabaseSync(dbPath, { readOnly: true })
+  db.exec('PRAGMA busy_timeout = 3000')
+  try {
+    const session = db
+      .prepare(
+        `SELECT id, title, directory, time_created, time_updated
+           FROM session_v2 WHERE id = ?`,
+      )
+      .get(id) as unknown as PreviewSessionRow | undefined
+    if (!session) return null
+
+    const fetched = db
+      .prepare(
+        `SELECT id, type, seq, time_created, time_updated, data
+           FROM session_message WHERE session_id = ? ORDER BY seq ASC LIMIT ?`,
+      )
+      .all(id, PREVIEW_MESSAGE_LIMIT + 1) as unknown as MessageRow[]
+    const hasMoreMessages = fetched.length > PREVIEW_MESSAGE_LIMIT
+    const messages = fetched.slice(0, PREVIEW_MESSAGE_LIMIT)
+
+    const partsByMessage = new Map<string, PartRow[]>()
+    if (messages.length > 0) {
+      const placeholders = messages.map(() => '?').join(',')
+      const parts = db
+        .prepare(
+          `SELECT message_id, ordinal, type, time_created, time_updated, data
+             FROM session_part
+            WHERE session_id = ? AND message_id IN (${placeholders})
+            ORDER BY message_id, ordinal ASC`,
+        )
+        .all(id, ...messages.map((m) => m.id)) as unknown as PartRow[]
+      for (const part of parts) {
+        const list = partsByMessage.get(part.message_id) ?? []
+        list.push(part)
+        partsByMessage.set(part.message_id, list)
+      }
+    }
+
+    const items: SessionPreviewItem[] = []
+    let dropped = false
+    const push = (
+      entryId: string,
+      role: SessionPreviewRole,
+      timestampMs: number,
+      text: string,
+      extra: { toolName?: string; isError?: boolean } = {},
+    ) => {
+      if (items.length >= max) {
+        dropped = true
+        return
+      }
+      const clipped = clipPreviewText(text)
+      if (!clipped && !extra.toolName) return
+      items.push({
+        id: `${entryId}:${items.length}`,
+        role,
+        ...(Number.isFinite(timestampMs)
+          ? { timestamp: new Date(timestampMs).toISOString() }
+          : {}),
+        text: clipped,
+        ...(extra.toolName ? { toolName: extra.toolName } : {}),
+        ...(extra.isError ? { isError: true } : {}),
+      })
+    }
+
+    for (const row of messages) {
+      if (items.length >= max) {
+        dropped = true
+        break
+      }
+      const data = parseJson<MessageData>(row.data) ?? {}
+      const created = data.time?.created ?? row.time_created
+
+      if (row.type === 'user') {
+        push(row.id, 'user', created, data.text ?? '')
+        continue
+      }
+
+      if (row.type === 'assistant') {
+        const msgParts = partsByMessage.get(row.id) ?? []
+        for (const part of msgParts) {
+          if (items.length >= max) {
+            dropped = true
+            break
+          }
+          const pd = parseJson<PartData>(part.data) ?? {}
+          const partType = pd.type ?? part.type
+          if (partType === 'reasoning') {
+            push(`${row.id}:${part.ordinal}`, 'thinking', part.time_created, pd.text ?? '')
+          } else if (partType === 'text') {
+            push(`${row.id}:${part.ordinal}`, 'assistant', part.time_created, pd.text ?? '')
+          } else if (partType === 'tool') {
+            const name = pd.name ?? 'tool'
+            const status = pd.state?.status
+            push(
+              `${row.id}:${part.ordinal}`,
+              'tool',
+              part.time_created,
+              toolSummary(name, pd.state?.input),
+              { toolName: name },
+            )
+            const output = textOfContent(pd.state?.content)
+            if (output) {
+              push(
+                `${row.id}:${part.ordinal}:result`,
+                'toolResult',
+                part.time_updated ?? part.time_created,
+                output,
+                { toolName: name, isError: status === 'error' },
+              )
+            }
+          }
+        }
+        continue
+      }
+
+      if (row.type === 'system') {
+        push(row.id, 'system', created, data.text ?? '')
+      } else if (row.type === 'synthetic') {
+        push(row.id, 'context', created, data.text ?? '')
+      } else if (row.type === 'compaction') {
+        push(row.id, 'compaction', created, data.summary ?? '')
+      }
+    }
+
+    return {
+      file: id,
+      source: 'opencode',
+      header: {
+        id: session.id,
+        timestamp: new Date(session.time_created).toISOString(),
+        cwd: session.directory ?? '',
+      },
+      bytesRead: 0,
+      truncated: hasMoreMessages || dropped,
+      items,
     }
   } finally {
     db.close()

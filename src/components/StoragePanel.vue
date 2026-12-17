@@ -1,6 +1,6 @@
 <!-- 存储面板：pi 会话大小 / 活跃时间 / Top 大文件 / 归档旧会话 -->
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { Button } from '@astryx-vue/core/Button'
 import { Badge } from '@astryx-vue/core/Badge'
 import { Card } from '@astryx-vue/core/Card'
@@ -8,22 +8,26 @@ import { Selector } from '@astryx-vue/core/Selector'
 import { Text } from '@astryx-vue/core/Text'
 import { Spinner } from '@astryx-vue/core/Spinner'
 import { EmptyState } from '@astryx-vue/core/EmptyState'
-import { IconButton } from '@astryx-vue/core/IconButton'
-import { archiveSessions, fetchSessionPreview, fetchStorage } from '../api'
-import { formatBytes, formatRelative, formatTime } from '../lib/format'
-import type {
-  ArchiveResult,
-  SessionPreview,
-  SessionPreviewRole,
-  StorageFile,
-  StorageSummary,
-} from '../types'
+import { SegmentedControl, SegmentedControlItem } from '@astryx-vue/core/SegmentedControl'
+import OpencodeStoragePanel from './OpencodeStoragePanel.vue'
+import SessionPreviewDrawer from './SessionPreviewDrawer.vue'
+import { archiveSessions, fetchStorage } from '../api'
+import { formatBytes, formatRelative } from '../lib/format'
+import type { ArchiveResult, StorageFile, StorageSummary } from '../types'
+
+type StorageSource = 'pi' | 'opencode'
+
+const props = defineProps<{ source: StorageSource }>()
 
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'archived', count: number): void
-  (e: 'open-session', file: string, name: string): void
+  (e: 'update:source', source: StorageSource): void
+  (e: 'open-session', source: StorageSource, id: string, name: string): void
 }>()
+
+const storageSource = computed<StorageSource>(() => props.source)
+const ocPanel = ref<InstanceType<typeof OpencodeStoragePanel> | null>(null)
 
 const summary = ref<StorageSummary | null>(null)
 const loading = ref(true)
@@ -34,12 +38,7 @@ const collapsed = ref<string[]>([])
 const days = ref(90)
 const confirming = ref(false)
 const result = ref<ArchiveResult | null>(null)
-
 const previewFile = ref<StorageFile | null>(null)
-const preview = ref<SessionPreview | null>(null)
-const previewLoading = ref(false)
-const previewError = ref('')
-let previewSeq = 0
 
 const dayOptions = [
   { value: 30, label: '30 天' },
@@ -66,60 +65,6 @@ const topMax = computed(() => summary.value?.topFiles[0]?.sizeBytes ?? 1)
 
 function isSelected(file: string): boolean {
   return selection.value.has(file)
-}
-
-const PREVIEW_ROLE_LABELS: Record<SessionPreviewRole, string> = {
-  user: '用户',
-  assistant: '助手',
-  thinking: '思考',
-  tool: '工具调用',
-  toolResult: '工具结果',
-  system: '系统',
-  context: '上下文',
-  compaction: '压缩摘要',
-}
-
-function previewRoleLabel(role: SessionPreviewRole): string {
-  return PREVIEW_ROLE_LABELS[role] ?? role
-}
-
-async function openPreview(f: StorageFile) {
-  previewFile.value = f
-  preview.value = null
-  previewError.value = ''
-  previewLoading.value = true
-  const seq = ++previewSeq
-  try {
-    const data = await fetchSessionPreview(f.file)
-    if (seq !== previewSeq) return
-    preview.value = data
-  } catch (e) {
-    if (seq !== previewSeq) return
-    previewError.value = e instanceof Error ? e.message : String(e)
-  } finally {
-    if (seq === previewSeq) previewLoading.value = false
-  }
-}
-
-function closePreview() {
-  previewSeq += 1
-  previewFile.value = null
-  preview.value = null
-  previewError.value = ''
-  previewLoading.value = false
-}
-
-function togglePreviewSelection() {
-  if (previewFile.value) toggle(previewFile.value.file)
-}
-
-function openFull() {
-  if (!previewFile.value) return
-  emit('open-session', previewFile.value.file, previewFile.value.name)
-}
-
-function onPreviewKey(e: KeyboardEvent) {
-  if (e.key === 'Escape' && previewFile.value) closePreview()
 }
 
 function toggle(file: string) {
@@ -152,6 +97,36 @@ function toggleProject(cwd: string) {
 
 function isCollapsed(cwd: string): boolean {
   return collapsed.value.includes(cwd)
+}
+
+function onStorageSourceChange(...args: unknown[]) {
+  const next = String(args[0])
+  if (next !== 'pi' && next !== 'opencode') return
+  if (next === storageSource.value) return
+  previewFile.value = null
+  emit('update:source', next)
+}
+
+function refreshActive() {
+  if (storageSource.value === 'pi') void load()
+  else ocPanel.value?.reload()
+}
+
+function openPreview(f: StorageFile) {
+  previewFile.value = f
+}
+
+function closePreview() {
+  previewFile.value = null
+}
+
+function openFull() {
+  if (!previewFile.value) return
+  emit('open-session', 'pi', previewFile.value.file, previewFile.value.name)
+}
+
+function onOpencodeOpen(id: string, name: string) {
+  emit('open-session', 'opencode', id, name)
 }
 
 async function load() {
@@ -195,27 +170,42 @@ async function archive() {
 
 onMounted(() => {
   void load()
-  window.addEventListener('keydown', onPreviewKey)
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', onPreviewKey))
 </script>
 
 <template>
   <div class="storage">
     <header class="storage-head">
       <div>
-        <h1 class="title">存储</h1>
-        <p class="sub">
+        <div class="storage-title-row">
+          <h1 class="title">存储</h1>
+          <SegmentedControl
+            class="storage-source"
+            :model-value="storageSource"
+            label="存储数据源"
+            size="sm"
+            @update:model-value="onStorageSourceChange"
+          >
+            <SegmentedControlItem value="pi" label="pi" />
+            <SegmentedControlItem value="opencode" label="opencode" />
+          </SegmentedControl>
+        </div>
+        <p v-if="storageSource === 'pi'" class="sub">
           pi 会话按项目统计；点击任意会话可先预览内容，再决定是否归档。归档是<strong>移动到归档目录</strong>，不删除。
           最近 10 分钟仍活跃的文件会被跳过。
         </p>
+        <p v-else class="sub">
+          opencode 会话按项目统计；内容大小按消息与片段 JSON 字节估算，数据库页开销、快照与日志另计。
+          当前为<strong>只读统计与预览</strong>，不会修改数据库。
+        </p>
       </div>
       <div class="head-actions">
-        <Button variant="ghost" size="sm" label="刷新" @click="load" />
+        <Button variant="ghost" size="sm" label="刷新" @click="refreshActive" />
         <Button variant="ghost" size="sm" label="返回会话" @click="emit('close')" />
       </div>
     </header>
 
+    <template v-if="storageSource === 'pi'">
     <div v-if="loading" class="status">
       <Spinner size="md" />
       <Text type="supporting" size="sm">正在扫描会话文件…</Text>
@@ -248,11 +238,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onPreviewKey))
           <span class="card-note" :title="summary.topFiles[0]?.name">
             {{ summary.topFiles[0]?.name ?? '—' }}
           </span>
-        </Card>
-        <Card :padding="3" class="summary-card">
-          <span class="card-label">opencode DB</span>
-          <b class="card-value">{{ summary.opencodeDbBytes ? formatBytes(summary.opencodeDbBytes) : '—' }}</b>
-          <span class="card-note">只读参考，不参与归档</span>
         </Card>
       </div>
 
@@ -424,100 +409,25 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onPreviewKey))
       </div>
     </template>
 
-    <div v-if="previewFile" class="preview-scrim" aria-hidden="true" @click="closePreview" />
-    <aside
+    </template>
+
+    <OpencodeStoragePanel v-else ref="ocPanel" @open-session="onOpencodeOpen" />
+
+    <SessionPreviewDrawer
       v-if="previewFile"
-      class="preview-panel"
-      role="dialog"
-      aria-modal="true"
-      :aria-label="`会话预览：${previewFile.name}`"
-    >
-      <header class="preview-head">
-        <div class="preview-heading">
-          <span class="preview-kicker">会话预览</span>
-          <h2 class="preview-title" :title="previewFile.name">{{ previewFile.name }}</h2>
-          <p class="preview-sub" :title="previewFile.file">
-            {{ previewFile.project }} · {{ formatBytes(previewFile.sizeBytes) }} · 最后活跃
-            {{ formatRelative(previewFile.modifiedAt) }}
-          </p>
-        </div>
-        <IconButton label="关闭预览" tooltip="关闭预览" size="sm" variant="ghost" @click="closePreview">
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-            <path
-              d="M3.2 3.2l7.6 7.6M10.8 3.2l-7.6 7.6"
-              stroke="currentColor"
-              stroke-width="1.3"
-              stroke-linecap="round"
-            />
-          </svg>
-        </IconButton>
-      </header>
-
-      <div class="preview-meta">
-        <span v-if="previewFile.nested" class="nested">子会话</span>
-        <span v-if="preview?.header?.timestamp" class="preview-meta-item">
-          开始 {{ formatTime(preview.header.timestamp) }}
-        </span>
-        <span v-if="preview?.truncated" class="preview-meta-item">
-          读取 {{ formatBytes(preview.bytesRead) }} / {{ formatBytes(previewFile.sizeBytes) }}
-        </span>
-        <Badge v-if="preview?.truncated" variant="warning" label="仅预览开头" />
-      </div>
-
-      <div class="preview-body">
-        <div v-if="previewLoading" class="preview-status">
-          <Spinner size="sm" />
-          <Text type="supporting" size="sm">正在读取会话开头…</Text>
-        </div>
-        <div v-else-if="previewError" class="preview-status preview-error">
-          <Text type="supporting" size="sm">{{ previewError }}</Text>
-          <Button variant="secondary" size="sm" label="重试" @click="openPreview(previewFile)" />
-        </div>
-        <template v-else-if="preview">
-          <ol v-if="preview.items.length" class="preview-list">
-            <li
-              v-for="item in preview.items"
-              :key="item.id"
-              class="preview-item"
-              :class="[`r-${item.role}`, { err: item.isError }]"
-            >
-              <div class="preview-item-head">
-                <span class="preview-role">{{ previewRoleLabel(item.role) }}</span>
-                <span v-if="item.toolName" class="preview-tool mono">{{ item.toolName }}</span>
-                <span v-if="item.timestamp" class="preview-time mono">
-                  {{ formatTime(item.timestamp) }}
-                </span>
-              </div>
-              <p class="preview-text">{{ item.text }}</p>
-            </li>
-          </ol>
-          <EmptyState
-            v-else
-            is-compact
-            title="文件开头没有可预览的消息"
-            description="可以打开完整时间轴查看全部内容。"
-          />
-          <p v-if="preview.truncated" class="preview-note">
-            这里只读取了文件开头 {{ formatBytes(preview.bytesRead) }}（文件共
-            {{ formatBytes(previewFile.sizeBytes) }}），完整内容请打开时间轴。
-          </p>
-          <p v-else class="preview-note">显示会话开头的 {{ preview.items.length }} 条内容。</p>
-        </template>
-      </div>
-
-      <footer class="preview-foot">
-        <p class="preview-tip">归档会把此文件<strong>移动到归档目录</strong>，不会删除。</p>
-        <div class="preview-actions">
-          <Button
-            variant="secondary"
-            size="sm"
-            :label="isSelected(previewFile.file) ? '取消选择' : '选择此会话'"
-            @click="togglePreviewSelection"
-          />
-          <Button variant="primary" size="sm" label="打开完整时间轴" @click="openFull" />
-        </div>
-      </footer>
-    </aside>
+      source="pi"
+      :file="previewFile.file"
+      :name="previewFile.name"
+      :project="previewFile.project"
+      :size-bytes="previewFile.sizeBytes"
+      :modified-at="previewFile.modifiedAt"
+      :nested="previewFile.nested"
+      :selected="isSelected(previewFile.file)"
+      can-select
+      @close="closePreview"
+      @toggle-select="toggle(previewFile.file)"
+      @open-full="openFull"
+    />
   </div>
 </template>
 
@@ -536,6 +446,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onPreviewKey))
   justify-content: space-between;
   gap: 16px;
   flex-shrink: 0;
+}
+.storage-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.storage-source {
+  margin-left: 2px;
 }
 .title {
   margin: 0;
@@ -571,7 +489,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onPreviewKey))
 
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-top: 14px;
   flex-shrink: 0;
@@ -593,7 +511,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onPreviewKey))
 .summary-card:nth-child(1) .card-value { color: var(--purple); }
 .summary-card:nth-child(2) .card-value { color: var(--pink); }
 .summary-card:nth-child(3) .card-value { color: var(--orange); }
-.summary-card:nth-child(4) .card-value { color: var(--cyan); }
 
 .card-value {
   font-family: var(--font-mono);
@@ -902,217 +819,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onPreviewKey))
 }
 
 
-/* ---------------- 会话预览抽屉 ---------------- */
-.preview-scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  background: rgba(0, 0, 0, 0.48);
-  animation: scrim-in 0.16s var(--ease);
-}
-.preview-panel {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 41;
-  width: min(480px, 100%);
-  display: flex;
-  flex-direction: column;
-  background: var(--surface);
-  border-left: 1px solid var(--line);
-  box-shadow: -18px 0 48px rgba(0, 0, 0, 0.35);
-  animation: panel-in 0.18s var(--ease);
-}
-@keyframes scrim-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes panel-in {
-  from { transform: translateX(18px); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
-.preview-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 14px 16px 10px;
-  border-bottom: 1px solid var(--line);
-  flex-shrink: 0;
-}
-.preview-heading {
-  flex: 1;
-  min-width: 0;
-}
-.preview-kicker {
-  display: block;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--faint);
-  text-transform: uppercase;
-}
-.preview-title {
-  margin: 2px 0 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.preview-sub {
-  margin: 4px 0 0;
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--dim);
-  overflow-wrap: anywhere;
-}
-.preview-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--line-soft);
-  font-size: 10.5px;
-  color: var(--faint);
-  flex-shrink: 0;
-}
-.preview-meta-item {
-  white-space: nowrap;
-}
-.preview-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 12px 16px;
-}
-.preview-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 18px 0;
-  color: var(--dim);
-}
-.preview-error {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-.preview-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.preview-item {
-  border: 1px solid var(--line-soft);
-  border-left: 2px solid var(--line-strong);
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  padding: 7px 10px;
-}
-.preview-item-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  margin-bottom: 4px;
-}
-.preview-role {
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  color: var(--text-2);
-}
-.preview-tool {
-  font-size: 9.5px;
-  color: var(--faint);
-  background: var(--surface-3);
-  border: 1px solid var(--line-soft);
-  border-radius: 3px;
-  padding: 0 5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.preview-time {
-  margin-left: auto;
-  font-size: 9.5px;
-  color: var(--faint);
-  white-space: nowrap;
-}
-.preview-text {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.65;
-  color: var(--text-2);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 180px;
-  overflow-y: auto;
-}
-.preview-item.r-user { border-left-color: var(--user); }
-.preview-item.r-assistant { border-left-color: var(--assistant); }
-.preview-item.r-thinking {
-  border-color: var(--think-line);
-  border-left-color: var(--think);
-  background: var(--think-soft);
-}
-.preview-item.r-tool { border-left-color: var(--tool); }
-.preview-item.r-toolResult {
-  border-left-color: var(--cyan);
-  background: rgba(139, 233, 253, 0.04);
-}
-.preview-item.r-system,
-.preview-item.r-context { border-left-color: var(--faint); }
-.preview-item.r-compaction {
-  border-left-color: var(--pink);
-  background: rgba(255, 121, 198, 0.05);
-}
-.preview-item.err {
-  border-left-color: var(--danger);
-  background: var(--danger-soft);
-}
-.preview-item.r-user .preview-role { color: var(--user); }
-.preview-item.r-assistant .preview-role { color: var(--assistant); }
-.preview-item.r-thinking .preview-role { color: var(--think); }
-.preview-item.r-tool .preview-role { color: var(--tool); }
-.preview-item.r-toolResult .preview-role { color: var(--cyan); }
-.preview-item.r-compaction .preview-role { color: var(--pink); }
-.preview-item.err .preview-role { color: var(--danger); }
-.preview-item.r-user .preview-text { color: var(--text); }
-.preview-note {
-  margin: 12px 0 0;
-  font-size: 10.5px;
-  line-height: 1.6;
-  color: var(--faint);
-}
-.preview-foot {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 16px 14px;
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-}
-.preview-tip {
-  margin: 0;
-  font-size: 10.5px;
-  color: var(--dim);
-}
-.preview-tip strong {
-  color: var(--text-2);
-  font-weight: 550;
-}
-.preview-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
 @media (max-width: 1100px) {
   .summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1140,10 +846,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onPreviewKey))
   }
   .toolbar {
     gap: 6px;
-  }
-  .preview-panel {
-    width: 100%;
-    border-left: none;
   }
 }
 </style>

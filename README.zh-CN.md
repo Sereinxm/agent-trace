@@ -27,20 +27,20 @@ AgentTrace 是这些数据的只读显微镜：
 - **排查工具循环。** 每次调用与结果配对，展示入参、输出、错误状态与估算耗时。
 - **下钻子 Agent。** 打开 `subagent` 子会话，不丢失父轨迹的位置。
 - **理解成本。** 每轮 token、缓存读写、推理 token、耗时与成本。
-- **安全清理。** 先预览任意会话的开头内容，再按项目看大小、找 Top 大文件，两步确认后归档旧会话。
+- **安全清理。** 先预览任意会话的开头内容，按项目查看 pi 与 opencode 占用，两步确认后归档旧 pi 会话。
 - **保持私密。** 只连本机，无遥测、无上传、无账号。
 
 ## 功能
 
 | 功能 | 说明 |
 |---|---|
-| **双数据源** | `pi` JSONL + `opencode` SQLite，均只读 |
+| **双数据源** | `pi` JSONL + `opencode` SQLite，均只读；存储页按 pi / opencode 分签 |
 | **时间线 + 记录表** | Overview 时间线、虚拟化轮次表、右侧检查器 |
 | **深度检查** | 思考、工具 I/O、Markdown、代码高亮、用量、结束原因 |
 | **子 Agent 下钻** | 跟随 `subagent` 工具调用生成的子会话 |
 | **搜索与过滤** | 会话搜索、记录搜索、类型过滤、仅当前分支 |
 | **大轨迹友好** | 虚拟滚动，1 万条以上记录仍可流畅浏览 |
-| **存储面板** | 项目/会话大小、Top 文件、归档前内容预览、带审计清单的归档 |
+| **存储面板** | pi 文件与 opencode SQLite 的项目/会话占用、Top 文件、内容预览、pi 归档审计 |
 | **Dracula Colorful** | 参考 OpenIDEA 色板调校的暗色主题 |
 
 ## 快速开始
@@ -62,7 +62,7 @@ npm run dev
 npm run dev:demo
 ```
 
-演示只读取 `demo/sessions/`，归档写入 `demo/archive/`，不会碰你的真实 Agent 数据。
+演示只读取 `demo/sessions/` 与 `demo/opencode.db`，归档写入 `demo/archive/`，不会碰你的真实 Agent 数据。
 
 ## 截图
 
@@ -78,12 +78,16 @@ npm run dev:demo
 
 ![存储预览](docs/images/storage-preview.png)
 
+### 存储页分源：pi / opencode
+
+![opencode 存储](docs/images/opencode-storage.png)
+
 ## 数据源
 
 | 来源 | 默认路径 | 覆盖变量 | 说明 |
 |---|---|---|---|
 | **pi** | `~/.pi/agent/sessions` | `PI_SESSIONS_DIR` | JSONL 会话文件，支持活动分支 |
-| **opencode** | `~/.local/share/opencode/opencode.db` | `OPENCODE_DB` | 只读打开 SQLite |
+| **opencode** | `~/.local/share/opencode/opencode.db` | `OPENCODE_DB` | 只读打开 SQLite；存储按消息/片段 JSON 字节估算 |
 | **归档区** | `~/.pi/agent/archive/sessions` | `PI_ARCHIVE_DIR` | 仅移动 + `archive-manifest.jsonl` 审计 |
 | **API 端口** | `8787` | `PORT` | 开发时由 Vite 代理 `/api` |
 
@@ -108,8 +112,9 @@ flowchart LR
 - **没有外部请求。** 只访问本机 API，无遥测、无云依赖。
 - **Markdown 安全渲染。** 消息 Markdown 由 Astryx 的安全渲染器输出。
 - **路径约束。** 文件读取与归档移动都限制在配置的 sessions 目录内。
-- **归档而不是删除。** 归档会移动 `.jsonl`、保留相对目录、写入审计清单，并跳过最近 10 分钟仍在写入的文件。
-- **有界预览。** 存储预览最多读取文件开头 1 MB / 12 条内容，90 MB 的会话也能秒开；完整时间轴只在需要时加载。
+- **归档 pi 文件而不是删除。** 归档会移动 `.jsonl`、保留相对目录、写入审计清单，并跳过最近 10 分钟仍在写入的文件。
+- **opencode 保持只读。** opencode 存储页只读取 SQLite 与附属目录，不写数据库；归档目前只支持 pi JSONL 文件。
+- **有界预览。** pi 预览最多读取文件开头 1 MB / 12 条；opencode 预览最多读取前 24 条消息 / 12 条内容。90 MB 的会话也能秒开；完整时间轴只在需要时加载。
 
 ## 开发
 
@@ -127,6 +132,7 @@ CI 会在每次 push 与 PR 上跑这三项。
 - 跨全部会话的全文搜索
 - 跨会话成本与 token 仪表盘
 - 导出轨迹为 Markdown / JSON
+- 安全的 opencode 会话归档 / 清理（导出 + 校验后清理 SQLite）
 - 浅色主题与英文界面
 
 > 当前界面为中文；数据模型与语言无关，国际化主要是文案工作。

@@ -15,7 +15,13 @@ import { fileURLToPath } from 'node:url'
 import express from 'express'
 import { buildDetail, buildPiTrajectory, parseSessionText, summarize } from './parse'
 import { readSessionPreview } from './preview'
-import { OPENCODE_DB, getOpencodeTrajectory, listOpencodeSessions } from './opencode'
+import {
+  OPENCODE_DB,
+  getOpencodeSessionPreview,
+  getOpencodeTrajectory,
+  listOpencodeSessions,
+} from './opencode'
+import { summarizeOpencodeStorage } from './opencode-storage'
 import { archivePiSessions, summarizeStorage } from './storage'
 import type { ProjectGroup, SessionSummary } from '../shared/types'
 
@@ -239,6 +245,15 @@ app.get('/api/storage', async (_req, res) => {
   }
 })
 
+// 存储面板：opencode 只读统计（按项目 / 会话估算内容大小 + 数据库与附属目录）
+app.get('/api/storage/opencode', async (_req, res) => {
+  try {
+    res.json(await summarizeOpencodeStorage(OPENCODE_DB))
+  } catch (err) {
+    res.status(500).json({ error: String(err) })
+  }
+})
+
 // 归档：把选中的 pi 会话移动到归档目录（不删除）
 app.post('/api/storage/archive', async (req, res) => {
   const body = req.body as { files?: unknown } | undefined
@@ -260,6 +275,27 @@ app.post('/api/storage/archive', async (req, res) => {
 app.get('/api/opencode/sessions', async (_req, res) => {
   try {
     res.json(await listOpencodeSessions())
+  } catch (err) {
+    res.status(500).json({ error: String(err) })
+  }
+})
+
+// opencode 会话预览：只读开头若干条消息 / 片段（存储面板使用）
+app.get('/api/opencode/session/preview', async (req, res) => {
+  const id = String(req.query.id ?? '')
+  if (!/^[A-Za-z0-9_-]+$/.test(id)) {
+    res.status(400).json({ error: '非法的会话 id' })
+    return
+  }
+  const rawLimit = Number(req.query.limit ?? 12)
+  const limit = Number.isFinite(rawLimit) ? Math.min(30, Math.max(1, Math.trunc(rawLimit))) : 12
+  try {
+    const preview = await getOpencodeSessionPreview(id, limit)
+    if (!preview) {
+      res.status(404).json({ error: '未找到该 opencode 会话' })
+      return
+    }
+    res.json(preview)
   } catch (err) {
     res.status(500).json({ error: String(err) })
   }
