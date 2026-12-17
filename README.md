@@ -34,7 +34,7 @@ AgentTrace is a read-only microscope for that data:
 
 | Feature | What it does |
 |---|---|
-| **Dual data sources** | `pi` JSONL sessions and `opencode` SQLite, both read-only; storage is split into `pi` / `opencode` tabs |
+| **Dual data sources** | `pi` JSONL sessions and `opencode` SQLite, both read-only; the storage view follows the same global source switch |
 | **Timeline + record table** | Overview timeline, virtualized turn ledger, and a detail inspector |
 | **Deep inspection** | Thinking, tool I/O, Markdown, syntax-highlighted code, usage, finish reason |
 | **Subagent drilldown** | Follow child sessions spawned by `subagent` tool calls |
@@ -78,7 +78,7 @@ The demo reads `demo/sessions/` and `demo/opencode.db`, and writes archives to `
 
 ![Storage preview](docs/images/storage-preview.png)
 
-### Storage split: pi / opencode
+### Storage view (opencode source)
 
 ![opencode storage](docs/images/opencode-storage.png)
 

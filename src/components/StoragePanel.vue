@@ -1,6 +1,6 @@
 <!-- 存储面板：pi 会话大小 / 活跃时间 / Top 大文件 / 归档旧会话 -->
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Button } from '@astryx-vue/core/Button'
 import { Badge } from '@astryx-vue/core/Badge'
 import { Card } from '@astryx-vue/core/Card'
@@ -8,7 +8,6 @@ import { Selector } from '@astryx-vue/core/Selector'
 import { Text } from '@astryx-vue/core/Text'
 import { Spinner } from '@astryx-vue/core/Spinner'
 import { EmptyState } from '@astryx-vue/core/EmptyState'
-import { SegmentedControl, SegmentedControlItem } from '@astryx-vue/core/SegmentedControl'
 import OpencodeStoragePanel from './OpencodeStoragePanel.vue'
 import SessionPreviewDrawer from './SessionPreviewDrawer.vue'
 import { archiveSessions, fetchStorage } from '../api'
@@ -22,7 +21,6 @@ const props = defineProps<{ source: StorageSource }>()
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'archived', count: number): void
-  (e: 'update:source', source: StorageSource): void
   (e: 'open-session', source: StorageSource, id: string, name: string): void
 }>()
 
@@ -99,13 +97,12 @@ function isCollapsed(cwd: string): boolean {
   return collapsed.value.includes(cwd)
 }
 
-function onStorageSourceChange(...args: unknown[]) {
-  const next = String(args[0])
-  if (next !== 'pi' && next !== 'opencode') return
-  if (next === storageSource.value) return
-  previewFile.value = null
-  emit('update:source', next)
-}
+watch(
+  () => props.source,
+  () => {
+    previewFile.value = null
+  },
+)
 
 function refreshActive() {
   if (storageSource.value === 'pi') void load()
@@ -177,19 +174,7 @@ onMounted(() => {
   <div class="storage">
     <header class="storage-head">
       <div>
-        <div class="storage-title-row">
-          <h1 class="title">存储</h1>
-          <SegmentedControl
-            class="storage-source"
-            :model-value="storageSource"
-            label="存储数据源"
-            size="sm"
-            @update:model-value="onStorageSourceChange"
-          >
-            <SegmentedControlItem value="pi" label="pi" />
-            <SegmentedControlItem value="opencode" label="opencode" />
-          </SegmentedControl>
-        </div>
+        <h1 class="title">存储</h1>
         <p v-if="storageSource === 'pi'" class="sub">
           pi 会话按项目统计；点击任意会话可先预览内容，再决定是否归档。归档是<strong>移动到归档目录</strong>，不删除。
           最近 10 分钟仍活跃的文件会被跳过。
@@ -446,14 +431,6 @@ onMounted(() => {
   justify-content: space-between;
   gap: 16px;
   flex-shrink: 0;
-}
-.storage-title-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.storage-source {
-  margin-left: 2px;
 }
 .title {
   margin: 0;

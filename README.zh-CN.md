@@ -34,7 +34,7 @@ AgentTrace 是这些数据的只读显微镜：
 
 | 功能 | 说明 |
 |---|---|
-| **双数据源** | `pi` JSONL + `opencode` SQLite，均只读；存储页按 pi / opencode 分签 |
+| **双数据源** | `pi` JSONL + `opencode` SQLite，均只读；存储页跟随顶栏的全局数据源切换 |
 | **时间线 + 记录表** | Overview 时间线、虚拟化轮次表、右侧检查器 |
 | **深度检查** | 思考、工具 I/O、Markdown、代码高亮、用量、结束原因 |
 | **子 Agent 下钻** | 跟随 `subagent` 工具调用生成的子会话 |
@@ -78,7 +78,7 @@ npm run dev:demo
 
 ![存储预览](docs/images/storage-preview.png)
 
-### 存储页分源：pi / opencode
+### 存储页（opencode 数据源）
 
 ![opencode 存储](docs/images/opencode-storage.png)
 

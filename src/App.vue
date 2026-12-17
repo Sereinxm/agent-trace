@@ -334,28 +334,29 @@ onUnmounted(() => window.removeEventListener('resize', syncViewport))
           <SegmentedControlItem value="opencode" label="opencode" />
         </SegmentedControl>
 
-        <Button
-          class="storage-button"
-          :variant="storageOpen ? 'secondary' : 'ghost'"
-          size="sm"
-          label="存储"
-          tooltip="存储与归档"
-          @click="storageOpen = !storageOpen"
-        >
-          <template #icon>
-            <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-              <ellipse cx="7" cy="3.2" rx="4.4" ry="1.8" stroke="currentColor" stroke-width="1.1" />
-              <path d="M2.6 3.2v3.6c0 1 2 1.8 4.4 1.8s4.4-.8 4.4-1.8V3.2M2.6 6.8v3.6c0 1 2 1.8 4.4 1.8s4.4-.8 4.4-1.8V6.8" stroke="currentColor" stroke-width="1.1" />
-            </svg>
-          </template>
-        </Button>
-
-        <div class="topbar-meta">
-          <span><b>{{ totalProjects }}</b> 项目</span>
-          <span class="sep" />
-          <span><b>{{ totalSessions }}</b> 会话</span>
-          <span class="sep" />
-          <span class="mono">{{ formatCompact(totalTokens) }} tok</span>
+        <div class="topbar-right">
+          <div class="topbar-meta">
+            <span><b>{{ totalProjects }}</b> 项目</span>
+            <span class="sep" />
+            <span><b>{{ totalSessions }}</b> 会话</span>
+            <span class="sep" />
+            <span class="mono">{{ formatCompact(totalTokens) }} tok</span>
+          </div>
+          <Button
+            class="storage-button"
+            :variant="storageOpen ? 'secondary' : 'ghost'"
+            size="sm"
+            label="存储"
+            tooltip="存储与归档"
+            @click="storageOpen = !storageOpen"
+          >
+            <template #icon>
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <ellipse cx="7" cy="3.2" rx="4.4" ry="1.8" stroke="currentColor" stroke-width="1.1" />
+                <path d="M2.6 3.2v3.6c0 1 2 1.8 4.4 1.8s4.4-.8 4.4-1.8V3.2M2.6 6.8v3.6c0 1 2 1.8 4.4 1.8s4.4-.8 4.4-1.8V6.8" stroke="currentColor" stroke-width="1.1" />
+              </svg>
+            </template>
+          </Button>
         </div>
       </header>
 
@@ -378,7 +379,6 @@ onUnmounted(() => window.removeEventListener('resize', syncViewport))
             :source="source"
             @close="storageOpen = false"
             @archived="onSessionsArchived"
-            @update:source="onSourceChange"
             @open-session="openStorageSession"
           />
           <template v-else-if="selected && source === 'pi'">
@@ -489,10 +489,16 @@ onUnmounted(() => window.removeEventListener('resize', syncViewport))
   margin-left: 10px;
 }
 .storage-button {
-  margin-left: 2px;
+  flex-shrink: 0;
+}
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 .topbar-meta {
-  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 10px;
