@@ -45,14 +45,23 @@
   },
   "keywords": [
     "ai-agents",
+    "coding-agents",
     "agent-trace",
+    "agent-trajectory",
+    "agent-observability",
     "llm-observability",
+    "llm-tracing",
     "pi-agent",
+    "pi-trace",
     "opencode",
-    "vue3",
-    "typescript",
+    "opencode-traces",
+    "trajectory-viewer",
+    "trace-viewer",
+    "observability",
     "local-first",
     "developer-tools",
-    "debugging"
+    "debugging",
+    "vue3",
+    "typescript"
   ]
 }
